@@ -190,6 +190,34 @@ app.get('/:asset', (req, res, next) => {
   next();
 });
 
+// Dynamic robots.txt and sitemap.xml for Google Search Console (keeps /admin & /api private)
+app.get('/robots.txt', (req, res) => {
+  const host = req.get('x-forwarded-host') || req.get('host');
+  const proto = (req.get('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim();
+  const baseUrl = `${proto}://${host}`;
+  res.type('text/plain').send(
+    `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n\nSitemap: ${baseUrl}/sitemap.xml\n`
+  );
+});
+
+app.get('/sitemap.xml', (req, res) => {
+  const host = req.get('x-forwarded-host') || req.get('host');
+  const proto = (req.get('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim();
+  const baseUrl = `${proto}://${host}`;
+  const today = new Date().toISOString().slice(0, 10);
+  res.type('application/xml').send(
+    `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    `  <url>\n` +
+    `    <loc>${baseUrl}/</loc>\n` +
+    `    <lastmod>${today}</lastmod>\n` +
+    `    <changefreq>daily</changefreq>\n` +
+    `    <priority>1.0</priority>\n` +
+    `  </url>\n` +
+    `</urlset>\n`
+  );
+});
+
 // Explicit routes for strict separation
 app.get('/', (req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
