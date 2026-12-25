@@ -173,16 +173,30 @@ function attachHospitalToReport(report, accounts) {
   };
 }
 
+// Support both /public subfolder and flat root uploads (e.g. Android GitHub upload)
+// without ever exposing server.js or data/store.json
+const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'public', 'index.html'))
+  ? path.join(__dirname, 'public')
+  : __dirname;
+
 app.use(express.json({ limit: '2mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+
+// Serve only whitelisted frontend assets safely
+const ALLOWED_ASSETS = new Set(['styles.css', 'manifest.json', 'icon.svg']);
+app.get('/:asset', (req, res, next) => {
+  if (ALLOWED_ASSETS.has(req.params.asset)) {
+    return res.sendFile(path.join(PUBLIC_DIR, req.params.asset));
+  }
+  next();
+});
 
 // Explicit routes for strict separation
 app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
 });
 
 app.get('/admin', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+  res.sendFile(path.join(PUBLIC_DIR, 'admin.html'));
 });
 
 app.get('/api/health', (req, res) => {
