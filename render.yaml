@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: quicklab
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Optional: Add RESEND_API_KEY & MAIL_FROM in Render Dashboard to send reset codes via email

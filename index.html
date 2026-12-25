@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickLab — Patient Blood Test Reports</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0b6e78" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">+</div>
+        <div>
+          <h1 id="navHospitalName">QuickLab</h1>
+          <p id="navHospitalTagline">Patient Blood Test &amp; Lab Report Portal</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="live-pill" id="liveBadge"><span class="live-dot"></span> Live Updates On</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card no-print">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Check Your Blood Test Reports</h2>
+          <p class="muted">Enter your registered mobile number or Report ID. New updates from your hospital arrive here automatically like messages.</p>
+        </div>
+      </div>
+      <form id="lookupForm" class="form-grid">
+        <div class="field">
+          <label for="phoneInput">Mobile Number</label>
+          <input id="phoneInput" type="tel" placeholder="Enter 10-digit mobile number" autocomplete="tel" />
+        </div>
+        <div class="field">
+          <label for="reportIdInput">Or Report ID</label>
+          <input id="reportIdInput" type="text" placeholder="Enter Report ID" />
+        </div>
+        <div class="field" style="justify-content: flex-end;">
+          <button type="submit" class="btn btn-primary" style="height: 42px;">Get My Reports</button>
+        </div>
+      </form>
+      <p id="lookupError" class="muted" style="color: #b91c1c; margin-top: 8px;"></p>
+    </section>
+
+    <section id="inboxSection" class="card no-print hidden">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Your Lab Report Messages (<span id="reportCount">0</span>)</h2>
+          <p class="muted">Tap any blood test report to view, print, or save as an official PDF certificate.</p>
+        </div>
+      </div>
+      <div id="reportList" class="report-list"></div>
+    </section>
+
+    <section id="certificateSection" class="hidden">
+      <div class="btn-row no-print" style="justify-content: space-between; margin-bottom: 10px;">
+        <button id="backBtn" class="btn btn-outline btn-sm" type="button">&larr; Hide Certificate</button>
+        <div class="btn-row">
+          <button id="copyLinkBtn" class="btn btn-secondary btn-sm" type="button">Copy Direct Report Link</button>
+          <button id="printBtn" class="btn btn-primary btn-sm" type="button">Print / Save PDF</button>
+        </div>
+      </div>
+      <div id="certificateContainer" class="certificate"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
+
+  <script>
+    let currentReports = [];
+    let activeReportId = null;
+    let activePhone = '';
+    let eventSource = null;
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 4000);
+    }
+
+    function statusBadge(status) {
+      const s = String(status || '').toLowerCase();
+      if (s.includes('ready')) return `<span class="badge badge-ready">${esc(status)}</span>`;
+      if (s.includes('progress')) return `<span class="badge badge-progress">${esc(status)}</span>`;
+      return `<span class="badge badge-collected">${esc(status)}</span>`;
+    }
+
+    function flagBadge(flag) {
+      const f = String(flag || 'Normal').toLowerCase();
+      if (f === 'high') return `<span class="badge badge-high">High</span>`;
+      if (f === 'low') return `<span class="badge badge-low">Low</span>`;
+      return `<span class="badge badge-normal">Normal</span>`;
+    }
+
+    function renderList() {
+      const inbox = document.getElementById('inboxSection');
+      const listEl = document.getElementById('reportList');
+      document.getElementById('reportCount').textContent = currentReports.length;
+      inbox.classList.remove('hidden');
+
+      if (!currentReports.length) {
+        listEl.innerHTML = `<p class="muted">No blood test reports found yet. When your hospital publishes a report, it will appear here automatically.</p>`;
+        document.getElementById('certificateSection').classList.add('hidden');
+        return;
+      }
+
+      listEl.innerHTML = currentReports.map(r => `
+        <div class="report-item ${r.reportId === activeReportId ? 'highlight' : ''}">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong>${esc(r.testCategory)}</strong>
+              ${statusBadge(r.status)}
+            </div>
+            <div class="muted" style="margin-top:4px;">
+              ${esc((r.hospital && r.hospital.hospitalName) || 'QuickLab')} &bull; Patient: <strong>${esc(r.patientName)}</strong> &bull; ID: <strong>${esc(r.reportId)}</strong> &bull; Updated: ${new Date(r.updatedAt).toLocaleString()}
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" type="button" data-open-id="${esc(r.reportId)}">View Certificate</button>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('[data-open-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeReportId = btn.dataset.openId;
+          renderList();
+          renderCertificate(activeReportId);
+          document.getElementById('certificateSection').scrollIntoView({ behavior: 'smooth' });
+        });
+      });
+    }
+
+    function renderCertificate(reportId) {
+      const r = currentReports.find(item => item.reportId === reportId);
+      const sec = document.getElementById('certificateSection');
+      if (!r) { sec.classList.add('hidden'); return; }
+      sec.classList.remove('hidden');
+
+      const h = r.hospital || { hospitalName: 'QuickLab', tagline: 'Clinical Pathology & Blood Testing Center' };
+      const rows = (r.parameters || []).map(p => `
+        <tr>
+          <td><strong>${esc(p.name)}</strong></td>
+          <td style="font-weight:700;">${esc(p.value)}</td>
+          <td>${esc(p.unit)}</td>
+          <td>${esc(p.range)}</td>
+          <td>${flagBadge(p.flag)}</td>
+        </tr>
+      `).join('');
+
+      const contactMeta = [
+        h.phone ? 'Phone: ' + esc(h.phone) : '',
+        h.email ? 'Email: ' + esc(h.email) : ''
+      ].filter(Boolean).join(' &bull; ');
+
+      document.getElementById('certificateContainer').innerHTML = `
+        <div class="cert-header">
+          <div>
+            <div class="cert-hosp-name">${esc(h.hospitalName || 'QuickLab')}</div>
+            ${h.tagline ? `<div class="cert-hosp-meta">${esc(h.tagline)}</div>` : ''}
+            ${h.address ? `<div class="cert-hosp-meta">${esc(h.address)}</div>` : ''}
+            ${contactMeta ? `<div class="cert-hosp-meta">${contactMeta}</div>` : ''}
+          </div>
+          <div style="text-align:right; font-size:0.83rem;">
+            ${h.regNumber ? `<div><strong>Reg. No:</strong> ${esc(h.regNumber)}</div>` : ''}
+            <div><strong>Report ID:</strong> ${esc(r.reportId)}</div>
+            <div style="margin-top:6px;">${statusBadge(r.status)}</div>
+          </div>
+        </div>
+        <div class="cert-title-bar">${esc(r.testCategory)} — Laboratory Report</div>
+        <div class="cert-patient-grid">
+          <div><strong>Patient Name:</strong> ${esc(r.patientName)}</div>
+          <div><strong>Age / Gender:</strong> ${esc(r.patientAge || '-')} / ${esc(r.patientGender)}</div>
+          <div><strong>Mobile:</strong> ${esc(r.patientPhone)}</div>
+          <div><strong>Referred By:</strong> ${esc(r.referredBy || 'Self')}</div>
+          <div><strong>Sample Date:</strong> ${esc(r.sampleDate)}</div>
+          <div><strong>Report Date:</strong> ${esc(r.reportDate)}</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Test Parameter</th><th>Observed Value</th><th>Unit</th><th>Reference Range</th><th>Status</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+        ${r.doctorRemarks ? `<div class="cert-remarks"><strong>Lab / Doctor Remarks:</strong> ${esc(r.doctorRemarks)}</div>` : ''}
+        <div class="cert-footer">
+          <div class="muted" style="font-size:0.78rem; max-width:360px;">
+            Digitally generated laboratory report from ${esc(h.hospitalName || 'QuickLab')}. Clinical correlation is advised. Updated ${new Date(r.updatedAt).toLocaleString()}.
+          </div>
+          <div class="sig-box">
+            <div class="sig-line">${esc(h.pathologistName || 'Authorized Signatory')}</div>
+            <div class="muted" style="font-size:0.78rem;">${esc(h.pathologistTitle || '')}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function connectLiveStream(phone, reportId) {
+      if (eventSource) eventSource.close();
+      const qs = new URLSearchParams();
+      if (phone) qs.set('phone', phone);
+      if (reportId) qs.set('reportId', reportId);
+      eventSource = new EventSource(`/api/events?${qs.toString()}`);
+      eventSource.addEventListener('report_updated', (ev) => {
+        try {
+          const payload = JSON.parse(ev.data);
+          const cleanPhone = String(activePhone || '').replace(/\D/g, '').slice(-10);
+          const matchesPhone = cleanPhone && payload.phone === cleanPhone;
+          const matchesId = activeReportId && payload.reportId === activeReportId;
+          if (matchesPhone || matchesId) {
+            const idx = currentReports.findIndex(x => x.reportId === payload.report.reportId);
+            if (idx >= 0) currentReports[idx] = payload.report;
+            else currentReports.unshift(payload.report);
+            activeReportId = payload.report.reportId;
+            renderList();
+            renderCertificate(activeReportId);
+            showToast(`New update: ${payload.report.testCategory} (${payload.status})`);
+          }
+        } catch (_) {}
+      });
+    }
+
+    async function fetchReports(phone, reportId) {
+      const errEl = document.getElementById('lookupError');
+      errEl.textContent = '';
+      if (!phone && !reportId) {
+        errEl.textContent = 'Please enter your mobile number or Report ID.';
+        return;
+      }
+      activePhone = phone;
+      const qs = new URLSearchParams();
+      if (phone) qs.set('phone', phone);
+      if (reportId) qs.set('reportId', reportId);
+      try {
+        const res = await fetch(`/api/patient/reports?${qs.toString()}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Unable to load reports.');
+        currentReports = data.reports || [];
+        activeReportId = currentReports.length ? currentReports[0].reportId : null;
+        renderList();
+        if (activeReportId) renderCertificate(activeReportId);
+        connectLiveStream(phone, reportId);
+      } catch (err) {
+        errEl.textContent = err.message;
+      }
+    }
+
+    document.getElementById('lookupForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      fetchReports(
+        document.getElementById('phoneInput').value.trim(),
+        document.getElementById('reportIdInput').value.trim()
+      );
+    });
+
+    document.getElementById('backBtn').addEventListener('click', () => {
+      document.getElementById('certificateSection').classList.add('hidden');
+      activeReportId = null;
+      renderList();
+    });
+
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+    document.getElementById('copyLinkBtn').addEventListener('click', () => {
+      if (!activeReportId) return;
+      const url = `${location.origin}/?report=${encodeURIComponent(activeReportId)}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast('Direct report link copied!'));
+      }
+    });
+
+    // Auto-open direct link (?report=... or ?phone=...)
+    const params = new URLSearchParams(location.search);
+    const urlReport = params.get('report');
+    const urlPhone = params.get('phone');
+    if (urlReport || urlPhone) {
+      if (urlPhone) document.getElementById('phoneInput').value = urlPhone;
+      if (urlReport) document.getElementById('reportIdInput').value = urlReport;
+      fetchReports(urlPhone || '', urlReport || '');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickLab Admin — Hospital Blood Test Dashboard</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0b6e78" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">+</div>
+        <div>
+          <h1 id="adminNavHospital">QuickLab Admin</h1>
+          <p>Hospital Blood Test Management &amp; Instant Patient Delivery</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="accountBadge" class="account-pill hidden"></span>
+        <button id="logoutBtn" class="nav-link hidden" type="button" style="border:none; cursor:pointer;">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== AUTH VIEWS ==================== -->
+
+    <!-- 1. Sign In -->
+    <section id="loginView" class="card" style="max-width: 440px; margin: 36px auto;">
+      <h2 class="card-title" style="margin-bottom: 6px;">Hospital Admin Sign In</h2>
+      <p class="muted" style="margin-bottom: 16px;">Sign in with your unique hospital username and password.</p>
+      <form id="loginForm">
+        <div class="field" style="margin-bottom: 12px;">
+          <label for="loginUsername">Username</label>
+          <input id="loginUsername" type="text" placeholder="Enter your username" autocomplete="username" required />
+        </div>
+        <div class="field" style="margin-bottom: 14px;">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Sign In</button>
+      </form>
+      <p id="loginError" class="muted" style="color:#b91c1c; margin-top: 10px;"></p>
+      <div class="auth-links">
+        <button id="goCreateAccountBtn" class="link-btn" type="button">Create Account</button>
+        <div style="display:flex; gap:12px;">
+          <button id="goForgotPasswordBtn" class="link-btn" type="button">Forgot Password?</button>
+          <button id="goForgotUsernameBtn" class="link-btn" type="button">Forgot Username?</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Create Account -->
+    <section id="registerView" class="card hidden" style="max-width: 480px; margin: 28px auto;">
+      <h2 class="card-title" style="margin-bottom: 6px;">Create Hospital Admin Account</h2>
+      <p class="muted" style="margin-bottom: 16px;">Register your hospital or lab with a unique username and your own password.</p>
+      <form id="registerForm">
+        <div class="field" style="margin-bottom: 12px;">
+          <label for="regHospitalName">Hospital / Diagnostic Lab Name *</label>
+          <input id="regHospitalName" type="text" placeholder="Enter hospital or lab name" required />
+        </div>
+        <div class="field" style="margin-bottom: 12px;">
+          <label for="regUsername">Unique Username *</label>
+          <input id="regUsername" type="text" placeholder="e.g. apollolab_vnk (letters, numbers, _, -)" autocomplete="username" required />
+        </div>
+        <div class="form-grid-2" style="margin-bottom: 12px;">
+          <div class="field">
+            <label for="regEmail">Recovery Email *</label>
+            <input id="regEmail" type="email" placeholder="hospital@domain.com" required />
+          </div>
+          <div class="field">
+            <label for="regMobile">Recovery Mobile *</label>
+            <input id="regMobile" type="tel" placeholder="10-digit mobile number" required />
+          </div>
+        </div>
+        <div class="form-grid-2" style="margin-bottom: 14px;">
+          <div class="field">
+            <label for="regPassword">Password (min 6 chars) *</label>
+            <input id="regPassword" type="password" placeholder="Create password" autocomplete="new-password" required />
+          </div>
+          <div class="field">
+            <label for="regPasswordConfirm">Confirm Password *</label>
+            <input id="regPasswordConfirm" type="password" placeholder="Re-enter password" autocomplete="new-password" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Create Account</button>
+      </form>
+      <p id="registerError" class="muted" style="color:#b91c1c; margin-top: 10px;"></p>
+      <div class="auth-links">
+        <span class="muted">Already have an account?</span>
+        <button id="backToLoginFromRegBtn" class="link-btn" type="button">&larr; Back to Sign In</button>
+      </div>
+    </section>
+
+    <!-- 3. Forgot Password -->
+    <section id="forgotPasswordView" class="card hidden" style="max-width: 460px; margin: 28px auto;">
+      <h2 class="card-title" style="margin-bottom: 6px;">Reset Password</h2>
+      <p class="muted" style="margin-bottom: 14px;">Request a 6-digit verification code to reset your password.</p>
+      <form id="forgotReqForm">
+        <div class="field" style="margin-bottom: 10px;">
+          <label for="fpUsername">Username *</label>
+          <input id="fpUsername" type="text" placeholder="Enter your username" required />
+        </div>
+        <div id="fpFallbackFields" class="hidden">
+          <div class="field" style="margin-bottom: 10px;">
+            <label for="fpMobile">Registered Mobile Number *</label>
+            <input id="fpMobile" type="tel" placeholder="10-digit registered mobile" />
+          </div>
+          <div class="field" style="margin-bottom: 10px;">
+            <label for="fpRecoveryKey">Account Recovery Key *</label>
+            <input id="fpRecoveryKey" type="text" placeholder="QL-XXXX-XXXX-XXXX" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Send Verification Code</button>
+      </form>
+
+      <div id="fpCodeBox" class="recovery-box hidden"></div>
+
+      <form id="forgotResetForm" class="hidden" style="margin-top: 14px;">
+        <div class="field" style="margin-bottom: 10px;">
+          <label for="fpCode">6-Digit Verification Code *</label>
+          <input id="fpCode" type="text" inputmode="numeric" placeholder="Enter 6-digit code" required />
+        </div>
+        <div class="field" style="margin-bottom: 12px;">
+          <label for="fpNewPassword">New Password (min 6 chars) *</label>
+          <input id="fpNewPassword" type="password" placeholder="Enter new password" autocomplete="new-password" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Update Password</button>
+      </form>
+
+      <p id="fpError" class="muted" style="color:#b91c1c; margin-top: 10px;"></p>
+      <div class="auth-links">
+        <button id="backToLoginFromFpBtn" class="link-btn" type="button">&larr; Back to Sign In</button>
+      </div>
+    </section>
+
+    <!-- 4. Forgot Username -->
+    <section id="forgotUsernameView" class="card hidden" style="max-width: 440px; margin: 28px auto;">
+      <h2 class="card-title" style="margin-bottom: 6px;">Find Your Username</h2>
+      <p class="muted" style="margin-bottom: 14px;">Enter the email and mobile number you used when creating your account.</p>
+      <form id="forgotUserForm">
+        <div class="field" style="margin-bottom: 10px;">
+          <label for="fuEmail">Registered Email *</label>
+          <input id="fuEmail" type="email" placeholder="hospital@domain.com" required />
+        </div>
+        <div class="field" style="margin-bottom: 14px;">
+          <label for="fuMobile">Registered Mobile Number *</label>
+          <input id="fuMobile" type="tel" placeholder="10-digit mobile number" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Recover Username</button>
+      </form>
+      <div id="fuResultBox" class="recovery-box hidden"></div>
+      <p id="fuError" class="muted" style="color:#b91c1c; margin-top: 10px;"></p>
+      <div class="auth-links">
+        <button id="backToLoginFromFuBtn" class="link-btn" type="button">&larr; Back to Sign In</button>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN DASHBOARD ==================== -->
+    <div id="adminWorkspace" class="hidden">
+      <div id="recoveryKeyBanner" class="recovery-box hidden" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <div>
+          <strong>Save Your Recovery Key:</strong> Store this safely in case you ever forget your password:
+          <span id="savedRecoveryKeyVal" class="code-pill"></span>
+        </div>
+        <div class="btn-row">
+          <button id="copyRecoveryKeyBtn" class="btn btn-secondary btn-sm" type="button">Copy Key</button>
+          <button id="dismissRecoveryBannerBtn" class="btn btn-outline btn-sm" type="button">I Saved It</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-val" id="kpiTotal">0</div><div class="kpi-label">Total Reports</div></div>
+        <div class="kpi"><div class="kpi-val" id="kpiReady">0</div><div class="kpi-label">Report Ready</div></div>
+        <div class="kpi"><div class="kpi-val" id="kpiProgress">0</div><div class="kpi-label">Testing In Progress</div></div>
+        <div class="kpi"><div class="kpi-val" id="kpiCollected">0</div><div class="kpi-label">Sample Collected</div></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" type="button" data-tab="editorTab">+ Create / Update Report</button>
+        <button class="tab-btn" type="button" data-tab="listTab">All Patient Reports</button>
+        <button class="tab-btn" type="button" data-tab="settingsTab">Hospital Settings</button>
+      </div>
+
+      <!-- Tab 1: Report Editor -->
+      <section id="editorTab" class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="editorHeading">Create Blood Test Report</h2>
+            <p class="muted">Pick a blood test template, enter values, and publish straight to the patient's mobile.</p>
+          </div>
+          <button id="clearEditorBtn" class="btn btn-outline btn-sm" type="button">New Blank Report</button>
+        </div>
+
+        <div style="margin-bottom: 14px;">
+          <div class="muted" style="margin-bottom: 6px; font-weight: 600;">1-Click Blood Test Templates:</div>
+          <div id="templateBar" class="btn-row">
+            <button type="button" class="btn btn-secondary btn-sm" data-tpl="cbc">CBC</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-tpl="sugar">Blood Sugar / HbA1c</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-tpl="lipid">Lipid Profile</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-tpl="lft">Liver (LFT)</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-tpl="kft">Kidney (KFT)</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-tpl="thyroid">Thyroid (T3/T4/TSH)</button>
+          </div>
+        </div>
+
+        <form id="reportForm">
+          <input type="hidden" id="editingId" />
+          <div class="form-grid" style="margin-bottom: 12px;">
+            <div class="field">
+              <label for="patientName">Patient Name *</label>
+              <input id="patientName" type="text" placeholder="Enter patient full name" required />
+            </div>
+            <div class="field">
+              <label for="patientPhone">Patient Mobile Number *</label>
+              <input id="patientPhone" type="tel" placeholder="Enter 10-digit mobile number" required />
+            </div>
+            <div class="field">
+              <label for="patientAge">Age</label>
+              <input id="patientAge" type="text" placeholder="e.g. 34 Yrs" />
+            </div>
+            <div class="field">
+              <label for="patientGender">Gender</label>
+              <select id="patientGender">
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="referredBy">Referred By Doctor</label>
+              <input id="referredBy" type="text" placeholder="Referring doctor name" />
+            </div>
+            <div class="field">
+              <label for="testCategory">Blood Test Title *</label>
+              <input id="testCategory" type="text" placeholder="e.g. Complete Blood Count (CBC)" required />
+            </div>
+            <div class="field">
+              <label for="sampleDate">Sample Date</label>
+              <input id="sampleDate" type="date" />
+            </div>
+            <div class="field">
+              <label for="reportDate">Report Date</label>
+              <input id="reportDate" type="date" />
+            </div>
+            <div class="field">
+              <label for="reportStatus">Report Status</label>
+              <select id="reportStatus">
+                <option value="Report Ready">Report Ready</option>
+                <option value="Testing In Progress">Testing In Progress</option>
+                <option value="Sample Collected">Sample Collected</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="margin-bottom: 10px;">
+            <table class="param-table">
+              <thead>
+                <tr>
+                  <th>Test Parameter</th>
+                  <th>Observed Value</th>
+                  <th>Unit</th>
+                  <th>Reference Range</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="paramBody"></tbody>
+            </table>
+          </div>
+          <button id="addParamBtn" type="button" class="btn btn-outline btn-sm" style="margin-bottom: 14px;">+ Add Parameter Row</button>
+
+          <div class="field" style="margin-bottom: 14px;">
+            <label for="doctorRemarks">Lab / Doctor Remarks</label>
+            <textarea id="doctorRemarks" rows="2" placeholder="Optional clinical remarks or instructions"></textarea>
+          </div>
+
+          <button id="saveReportBtn" type="submit" class="btn btn-primary">Save &amp; Publish Report to Patient</button>
+        </form>
+      </section>
+
+      <!-- Tab 2: Reports List -->
+      <section id="listTab" class="card hidden">
+        <div class="card-header">
+          <h2 class="card-title">All Patient Reports</h2>
+        </div>
+        <div class="form-grid-2" style="margin-bottom: 12px;">
+          <input id="adminSearch" type="search" placeholder="Search by patient name, mobile, Report ID, or test..." />
+          <select id="adminStatusFilter">
+            <option value="ALL">All Statuses</option>
+            <option value="Report Ready">Report Ready</option>
+            <option value="Testing In Progress">Testing In Progress</option>
+            <option value="Sample Collected">Sample Collected</option>
+          </select>
+        </div>
+        <div id="adminReportList" class="report-list"></div>
+      </section>
+
+      <!-- Tab 3: Hospital Settings -->
+      <section id="settingsTab" class="card hidden">
+        <h2 class="card-title" style="margin-bottom: 12px;">Hospital Branding &amp; Security</h2>
+        <form id="settingsForm">
+          <div class="form-grid-2" style="margin-bottom: 12px;">
+            <div class="field">
+              <label for="setHospitalName">Hospital / Lab Name</label>
+              <input id="setHospitalName" type="text" required />
+            </div>
+            <div class="field">
+              <label for="setTagline">Tagline / Subtitle</label>
+              <input id="setTagline" type="text" />
+            </div>
+            <div class="field">
+              <label for="setAddress">Hospital Address</label>
+              <input id="setAddress" type="text" />
+            </div>
+            <div class="field">
+              <label for="setPhone">Hospital Phone</label>
+              <input id="setPhone" type="text" />
+            </div>
+            <div class="field">
+              <label for="setEmail">Hospital Email</label>
+              <input id="setEmail" type="email" />
+            </div>
+            <div class="field">
+              <label for="setRegNumber">Lab Registration No.</label>
+              <input id="setRegNumber" type="text" />
+            </div>
+            <div class="field">
+              <label for="setPathologistName">Pathologist / Signatory Name</label>
+              <input id="setPathologistName" type="text" />
+            </div>
+            <div class="field">
+              <label for="setPathologistTitle">Signatory Qualification / Title</label>
+              <input id="setPathologistTitle" type="text" />
+            </div>
+            <div class="field">
+              <label for="setCurrentPassword">Current Password (only to change password)</label>
+              <input id="setCurrentPassword" type="password" placeholder="Leave blank to keep password" />
+            </div>
+            <div class="field">
+              <label for="setNewPassword">New Password (min 6 chars)</label>
+              <input id="setNewPassword" type="password" placeholder="Optional new password" />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Save Hospital Settings</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <!-- Instant Delivery Modal -->
+  <div id="shareModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 class="card-title" style="margin-bottom: 4px;">Report Published Live!</h3>
+      <p id="shareSummary" class="muted" style="margin-bottom: 10px;"></p>
+      <div id="shareMsgPreview" class="msg-preview"></div>
+      <div class="btn-row" style="margin-top: 12px;">
+        <a id="modalWaBtn" class="btn btn-whatsapp btn-sm" href="#" target="_blank" rel="noopener">Send via WhatsApp</a>
+        <a id="modalSmsBtn" class="btn btn-secondary btn-sm" href="#">Send via SMS</a>
+        <button id="modalCopyBtn" class="btn btn-outline btn-sm" type="button">Copy Message</button>
+        <button id="closeShareModalBtn" class="btn btn-outline btn-sm" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="deleteModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width: 380px;">
+      <h3 class="card-title" style="margin-bottom: 6px;">Delete Report?</h3>
+      <p class="muted" style="margin-bottom: 14px;">This will permanently remove this blood test report from the server.</p>
+      <div class="btn-row" style="justify-content: flex-end;">
+        <button id="cancelDeleteBtn" class="btn btn-outline btn-sm" type="button">Cancel</button>
+        <button id="confirmDeleteBtn" class="btn btn-danger btn-sm" type="button">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
+
+  <script>
+    const TEMPLATES = {
+      cbc: {
+        title: 'Complete Blood Count (CBC)',
+        params: [
+          { name: 'Hemoglobin (Hb)', value: '', unit: 'g/dL', range: '13.0 - 17.0', flag: 'Normal' },
+          { name: 'Total RBC Count', value: '', unit: 'million/µL', range: '4.5 - 5.5', flag: 'Normal' },
+          { name: 'Total WBC Count', value: '', unit: '/µL', range: '4,000 - 11,000', flag: 'Normal' },
+          { name: 'Platelet Count', value: '', unit: 'lakh/µL', range: '1.5 - 4.5', flag: 'Normal' },
+          { name: 'PCV / Hematocrit', value: '', unit: '%', range: '40 - 50', flag: 'Normal' },
+          { name: 'MCV', value: '', unit: 'fL', range: '83 - 101', flag: 'Normal' }
+        ]
+      },
+      sugar: {
+        title: 'Blood Sugar & Diabetes Profile',
+        params: [
+          { name: 'Fasting Blood Sugar (FBS)', value: '', unit: 'mg/dL', range: '70 - 100', flag: 'Normal' },
+          { name: 'Postprandial Blood Sugar (PPBS)', value: '', unit: 'mg/dL', range: '70 - 140', flag: 'Normal' },
+          { name: 'HbA1c (Glycated Hemoglobin)', value: '', unit: '%', range: '4.0 - 5.6', flag: 'Normal' }
+        ]
+      },
+      lipid: {
+        title: 'Lipid Profile',
+        params: [
+          { name: 'Total Cholesterol', value: '', unit: 'mg/dL', range: '< 200', flag: 'Normal' },
+          { name: 'Triglycerides', value: '', unit: 'mg/dL', range: '< 150', flag: 'Normal' },
+          { name: 'HDL Cholesterol', value: '', unit: 'mg/dL', range: '> 40', flag: 'Normal' },
+          { name: 'LDL Cholesterol', value: '', unit: 'mg/dL', range: '< 100', flag: 'Normal' }
+        ]
+      },
+      lft: {
+        title: 'Liver Function Test (LFT)',
+        params: [
+          { name: 'Total Bilirubin', value: '', unit: 'mg/dL', range: '0.3 - 1.2', flag: 'Normal' },
+          { name: 'SGOT (AST)', value: '', unit: 'U/L', range: '0 - 40', flag: 'Normal' },
+          { name: 'SGPT (ALT)', value: '', unit: 'U/L', range: '0 - 41', flag: 'Normal' },
+          { name: 'Total Protein', value: '', unit: 'g/dL', range: '6.4 - 8.3', flag: 'Normal' }
+        ]
+      },
+      kft: {
+        title: 'Kidney Function Test (KFT)',
+        params: [
+          { name: 'Blood Urea', value: '', unit: 'mg/dL', range: '15 - 40', flag: 'Normal' },
+          { name: 'Serum Creatinine', value: '', unit: 'mg/dL', range: '0.7 - 1.3', flag: 'Normal' },
+          { name: 'Serum Uric Acid', value: '', unit: 'mg/dL', range: '3.5 - 7.2', flag: 'Normal' }
+        ]
+      },
+      thyroid: {
+        title: 'Thyroid Profile (T3, T4, TSH)',
+        params: [
+          { name: 'Total T3', value: '', unit: 'ng/dL', range: '80 - 200', flag: 'Normal' },
+          { name: 'Total T4', value: '', unit: 'µg/dL', range: '5.1 - 14.1', flag: 'Normal' },
+          { name: 'TSH (Ultrasensitive)', value: '', unit: 'µIU/mL', range: '0.27 - 4.20', flag: 'Normal' }
+        ]
+      }
+    };
+
+    let adminToken = '';
+    try { adminToken = localStorage.getItem('quicklab_token') || ''; } catch (_) {}
+    let currentAccount = null;
+    let allReports = [];
+    let hospitalSettings = {};
+    let pendingDeleteId = null;
+    let lastShareMsg = '';
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function todayISO() { return new Date().toISOString().slice(0, 10); }
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 4000);
+    }
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard!'));
+      }
+    }
+    function statusBadge(status) {
+      const s = String(status || '').toLowerCase();
+      if (s.includes('ready')) return `<span class="badge badge-ready">${esc(status)}</span>`;
+      if (s.includes('progress')) return `<span class="badge badge-progress">${esc(status)}</span>`;
+      return `<span class="badge badge-collected">${esc(status)}</span>`;
+    }
+    function autoFlag(valStr, rangeStr) {
+      const val = parseFloat(String(valStr).replace(/,/g, ''));
+      if (isNaN(val)) return 'Normal';
+      const clean = String(rangeStr || '').replace(/,/g, '').trim();
+      const between = clean.match(/^(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)$/);
+      if (between) {
+        const min = parseFloat(between[1]), max = parseFloat(between[2]);
+        if (val < min) return 'Low';
+        if (val > max) return 'High';
+        return 'Normal';
+      }
+      const lt = clean.match(/^<\s*(\d+(?:\.\d+)?)$/);
+      if (lt) return val >= parseFloat(lt[1]) ? 'High' : 'Normal';
+      const gt = clean.match(/^>\s*(\d+(?:\.\d+)?)$/);
+      if (gt) return val <= parseFloat(gt[1]) ? 'Low' : 'Normal';
+      return 'Normal';
+    }
+
+    function showAuthView(viewId) {
+      ['loginView', 'registerView', 'forgotPasswordView', 'forgotUsernameView', 'adminWorkspace'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== viewId);
+      });
+      const isSignedIn = viewId === 'adminWorkspace';
+      document.getElementById('logoutBtn').classList.toggle('hidden', !isSignedIn);
+      document.getElementById('accountBadge').classList.toggle('hidden', !isSignedIn);
+    }
+
+    async function api(url, opts = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+      if (adminToken) headers.Authorization = `Bearer ${adminToken}`;
+      const res = await fetch(url, { ...opts, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.error || 'Request failed');
+        err.data = data;
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    function addParamRow(p = { name: '', value: '', unit: '', range: '', flag: 'Normal' }) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input type="text" class="p-name" value="${esc(p.name)}" placeholder="Parameter" required /></td>
+        <td><input type="text" class="p-value" value="${esc(p.value)}" placeholder="Value" /></td>
+        <td><input type="text" class="p-unit" value="${esc(p.unit)}" placeholder="Unit" /></td>
+        <td><input type="text" class="p-range" value="${esc(p.range)}" placeholder="Normal range" /></td>
+        <td>
+          <select class="p-flag">
+            <option value="Normal" ${p.flag === 'Normal' ? 'selected' : ''}>Normal</option>
+            <option value="High" ${p.flag === 'High' ? 'selected' : ''}>High</option>
+            <option value="Low" ${p.flag === 'Low' ? 'selected' : ''}>Low</option>
+          </select>
+        </td>
+        <td><button type="button" class="btn btn-danger btn-sm remove-row-btn">&times;</button></td>
+      `;
+      const valIn = tr.querySelector('.p-value'), rngIn = tr.querySelector('.p-range'), flgSel = tr.querySelector('.p-flag');
+      const recalc = () => { if (valIn.value.trim()) flgSel.value = autoFlag(valIn.value, rngIn.value); };
+      valIn.addEventListener('input', recalc);
+      rngIn.addEventListener('input', recalc);
+      tr.querySelector('.remove-row-btn').addEventListener('click', () => tr.remove());
+      document.getElementById('paramBody').appendChild(tr);
+    }
+
+    function applyTemplate(key) {
+      const tpl = TEMPLATES[key];
+      if (!tpl) return;
+      document.getElementById('testCategory').value = tpl.title;
+      document.getElementById('paramBody').innerHTML = '';
+      tpl.params.forEach(p => addParamRow(p));
+    }
+
+    function readParams() {
+      return Array.from(document.querySelectorAll('#paramBody tr')).map(tr => ({
+        name: tr.querySelector('.p-name').value.trim(),
+        value: tr.querySelector('.p-value').value.trim(),
+        unit: tr.querySelector('.p-unit').value.trim(),
+        range: tr.querySelector('.p-range').value.trim(),
+        flag: tr.querySelector('.p-flag').value
+      })).filter(p => p.name);
+    }
+
+    function resetEditor() {
+      document.getElementById('editingId').value = '';
+      document.getElementById('editorHeading').textContent = 'Create Blood Test Report';
+      document.getElementById('saveReportBtn').textContent = 'Save & Publish Report to Patient';
+      document.getElementById('reportForm').reset();
+      document.getElementById('sampleDate').value = todayISO();
+      document.getElementById('reportDate').value = todayISO();
+      applyTemplate('cbc');
+    }
+
+    function switchAdminTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+      ['editorTab', 'listTab', 'settingsTab'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== tabId);
+      });
+    }
+
+    function buildSharePayload(r) {
+      const url = `${location.origin}/?report=${encodeURIComponent(r.reportId)}`;
+      const digits = String(r.patientPhone || '').replace(/\D/g, '');
+      const waPhone = digits.length === 10 ? '91' + digits : digits;
+      const hosp = hospitalSettings.hospitalName || 'QuickLab';
+      const msg = `Hello ${r.patientName},\n\nYour *${r.testCategory}* from *${hosp}* is now *${r.status}*.\nReport ID: ${r.reportId}\n\nView / Download PDF Certificate:\n${url}`;
+      return {
+        msg,
+        waUrl: `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`,
+        smsUrl: `sms:${digits}?body=${encodeURIComponent(msg)}`
+      };
+    }
+
+    function openShareModal(r) {
+      const share = buildSharePayload(r);
+      lastShareMsg = share.msg;
+      document.getElementById('shareSummary').textContent = `${r.patientName} (${r.reportId}) — ${r.testCategory} [${r.status}]`;
+      document.getElementById('shareMsgPreview').textContent = share.msg;
+      document.getElementById('modalWaBtn').href = share.waUrl;
+      document.getElementById('modalSmsBtn').href = share.smsUrl;
+      document.getElementById('shareModal').classList.add('open');
+    }
+
+    function renderAdminList() {
+      const q = document.getElementById('adminSearch').value.trim().toLowerCase();
+      const st = document.getElementById('adminStatusFilter').value;
+      const filtered = allReports.filter(r => {
+        if (st !== 'ALL' && r.status !== st) return false;
+        if (!q) return true;
+        return r.patientName.toLowerCase().includes(q) || r.patientPhone.toLowerCase().includes(q) || r.reportId.toLowerCase().includes(q) || r.testCategory.toLowerCase().includes(q);
+      });
+      const listEl = document.getElementById('adminReportList');
+      if (!filtered.length) {
+        listEl.innerHTML = `<p class="muted">No reports yet. Create your first blood test report in the tab above.</p>`;
+        return;
+      }
+      listEl.innerHTML = filtered.map(r => {
+        const share = buildSharePayload(r);
+        return `
+          <div class="report-item">
+            <div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <strong>${esc(r.patientName)}</strong> ${statusBadge(r.status)} <span class="muted">${esc(r.reportId)}</span>
+              </div>
+              <div class="muted" style="margin-top:4px;">${esc(r.testCategory)} &bull; Mobile: ${esc(r.patientPhone)}</div>
+            </div>
+            <div class="btn-row">
+              <a class="btn btn-whatsapp btn-sm" href="${share.waUrl}" target="_blank" rel="noopener">WhatsApp</a>
+              <button class="btn btn-secondary btn-sm" type="button" data-edit-id="${esc(r.id)}">Edit / Update</button>
+              <button class="btn btn-danger btn-sm" type="button" data-del-id="${esc(r.id)}">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      listEl.querySelectorAll('[data-edit-id]').forEach(btn => btn.addEventListener('click', () => loadReportIntoEditor(btn.dataset.editId)));
+      listEl.querySelectorAll('[data-del-id]').forEach(btn => btn.addEventListener('click', () => {
+        pendingDeleteId = btn.dataset.delId;
+        document.getElementById('deleteModal').classList.add('open');
+      }));
+    }
+
+    function loadReportIntoEditor(id) {
+      const r = allReports.find(item => item.id === id);
+      if (!r) return;
+      document.getElementById('editingId').value = r.id;
+      document.getElementById('editorHeading').textContent = `Update Report (${r.reportId})`;
+      document.getElementById('saveReportBtn').textContent = 'Update & Push Live to Patient';
+      document.getElementById('patientName').value = r.patientName;
+      document.getElementById('patientPhone').value = r.patientPhone;
+      document.getElementById('patientAge').value = r.patientAge || '';
+      document.getElementById('patientGender').value = r.patientGender || 'Male';
+      document.getElementById('referredBy').value = r.referredBy || '';
+      document.getElementById('testCategory').value = r.testCategory;
+      document.getElementById('sampleDate').value = r.sampleDate || todayISO();
+      document.getElementById('reportDate').value = r.reportDate || todayISO();
+      document.getElementById('reportStatus').value = r.status;
+      document.getElementById('doctorRemarks').value = r.doctorRemarks || '';
+      document.getElementById('paramBody').innerHTML = '';
+      (r.parameters || []).forEach(p => addParamRow(p));
+      switchAdminTab('editorTab');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function loadDashboard() {
+      const data = await api('/api/admin/reports');
+      allReports = data.reports || [];
+      hospitalSettings = data.settings || {};
+      document.getElementById('adminNavHospital').textContent = hospitalSettings.hospitalName || 'QuickLab Admin';
+      if (currentAccount) {
+        document.getElementById('accountBadge').textContent = `@${currentAccount.username}`;
+      }
+      document.getElementById('kpiTotal').textContent = allReports.length;
+      document.getElementById('kpiReady').textContent = allReports.filter(r => r.status === 'Report Ready').length;
+      document.getElementById('kpiProgress').textContent = allReports.filter(r => r.status === 'Testing In Progress').length;
+      document.getElementById('kpiCollected').textContent = allReports.filter(r => r.status === 'Sample Collected').length;
+
+      document.getElementById('setHospitalName').value = hospitalSettings.hospitalName || '';
+      document.getElementById('setTagline').value = hospitalSettings.tagline || '';
+      document.getElementById('setAddress').value = hospitalSettings.address || '';
+      document.getElementById('setPhone').value = hospitalSettings.phone || '';
+      document.getElementById('setEmail').value = hospitalSettings.email || '';
+      document.getElementById('setRegNumber').value = hospitalSettings.regNumber || '';
+      document.getElementById('setPathologistName').value = hospitalSettings.pathologistName || '';
+      document.getElementById('setPathologistTitle').value = hospitalSettings.pathologistTitle || '';
+      renderAdminList();
+    }
+
+    // ==================== AUTH NAVIGATION ====================
+    document.getElementById('goCreateAccountBtn').addEventListener('click', () => showAuthView('registerView'));
+    document.getElementById('goForgotPasswordBtn').addEventListener('click', () => showAuthView('forgotPasswordView'));
+    document.getElementById('goForgotUsernameBtn').addEventListener('click', () => showAuthView('forgotUsernameView'));
+    document.getElementById('backToLoginFromRegBtn').addEventListener('click', () => showAuthView('loginView'));
+    document.getElementById('backToLoginFromFpBtn').addEventListener('click', () => showAuthView('loginView'));
+    document.getElementById('backToLoginFromFuBtn').addEventListener('click', () => showAuthView('loginView'));
+
+    // Sign In
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      document.getElementById('loginError').textContent = '';
+      try {
+        const data = await api('/api/admin/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            username: document.getElementById('loginUsername').value.trim(),
+            password: document.getElementById('loginPassword').value
+          })
+        });
+        adminToken = data.token;
+        currentAccount = data.account;
+        try { localStorage.setItem('quicklab_token', adminToken); } catch (_) {}
+        showAuthView('adminWorkspace');
+        resetEditor();
+        await loadDashboard();
+      } catch (err) {
+        document.getElementById('loginError').textContent = err.message;
+      }
+    });
+
+    // Create Account
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('registerError');
+      errEl.textContent = '';
+      const pw = document.getElementById('regPassword').value;
+      const pw2 = document.getElementById('regPasswordConfirm').value;
+      if (pw !== pw2) {
+        errEl.textContent = 'Passwords do not match.';
+        return;
+      }
+      try {
+        const data = await api('/api/admin/register', {
+          method: 'POST',
+          body: JSON.stringify({
+            hospitalName: document.getElementById('regHospitalName').value.trim(),
+            username: document.getElementById('regUsername').value.trim(),
+            email: document.getElementById('regEmail').value.trim(),
+            mobile: document.getElementById('regMobile').value.trim(),
+            password: pw
+          })
+        });
+        adminToken = data.token;
+        currentAccount = data.account;
+        try { localStorage.setItem('quicklab_token', adminToken); } catch (_) {}
+        showAuthView('adminWorkspace');
+        document.getElementById('savedRecoveryKeyVal').textContent = data.recoveryKey;
+        document.getElementById('recoveryKeyBanner').classList.remove('hidden');
+        resetEditor();
+        await loadDashboard();
+        showToast('Account created! Please save your Recovery Key.');
+      } catch (err) {
+        errEl.textContent = err.message;
+      }
+    });
+
+    document.getElementById('copyRecoveryKeyBtn').addEventListener('click', () => {
+      copyText(document.getElementById('savedRecoveryKeyVal').textContent);
+    });
+    document.getElementById('dismissRecoveryBannerBtn').addEventListener('click', () => {
+      document.getElementById('recoveryKeyBanner').classList.add('hidden');
+    });
+
+    // Forgot Password Step 1
+    document.getElementById('forgotReqForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('fpError');
+      const codeBox = document.getElementById('fpCodeBox');
+      errEl.textContent = '';
+      codeBox.classList.add('hidden');
+      try {
+        const data = await api('/api/admin/forgot-password/request', {
+          method: 'POST',
+          body: JSON.stringify({
+            username: document.getElementById('fpUsername').value.trim(),
+            mobile: document.getElementById('fpMobile').value.trim(),
+            recoveryKey: document.getElementById('fpRecoveryKey').value.trim()
+          })
+        });
+        codeBox.innerHTML = esc(data.message) + (data.resetCode ? `<div><span class="code-pill">${esc(data.resetCode)}</span></div>` : '');
+        codeBox.classList.remove('hidden');
+        document.getElementById('forgotResetForm').classList.remove('hidden');
+      } catch (err) {
+        if (err.data && err.data.needsRecoveryKey) {
+          document.getElementById('fpFallbackFields').classList.remove('hidden');
+        }
+        errEl.textContent = err.message;
+      }
+    });
+
+    // Forgot Password Step 2
+    document.getElementById('forgotResetForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('fpError');
+      errEl.textContent = '';
+      try {
+        const data = await api('/api/admin/forgot-password/reset', {
+          method: 'POST',
+          body: JSON.stringify({
+            username: document.getElementById('fpUsername').value.trim(),
+            code: document.getElementById('fpCode').value.trim(),
+            newPassword: document.getElementById('fpNewPassword').value
+          })
+        });
+        showToast(data.message);
+        document.getElementById('forgotReqForm').reset();
+        document.getElementById('forgotResetForm').reset();
+        document.getElementById('forgotResetForm').classList.add('hidden');
+        document.getElementById('fpCodeBox').classList.add('hidden');
+        showAuthView('loginView');
+      } catch (err) {
+        errEl.textContent = err.message;
+      }
+    });
+
+    // Forgot Username
+    document.getElementById('forgotUserForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('fuError');
+      const resBox = document.getElementById('fuResultBox');
+      errEl.textContent = '';
+      resBox.classList.add('hidden');
+      try {
+        const data = await api('/api/admin/forgot-username', {
+          method: 'POST',
+          body: JSON.stringify({
+            email: document.getElementById('fuEmail').value.trim(),
+            mobile: document.getElementById('fuMobile').value.trim()
+          })
+        });
+        resBox.innerHTML = `${esc(data.message)}<div><span class="code-pill">${esc(data.usernames.join(', '))}</span></div>`;
+        resBox.classList.remove('hidden');
+      } catch (err) {
+        errEl.textContent = err.message;
+      }
+    });
+
+    // Sign Out
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      try { await api('/api/admin/logout', { method: 'POST' }); } catch (_) {}
+      adminToken = '';
+      currentAccount = null;
+      try { localStorage.removeItem('quicklab_token'); } catch (_) {}
+      document.getElementById('adminNavHospital').textContent = 'QuickLab Admin';
+      showAuthView('loginView');
+      showToast('Signed out.');
+    });
+
+    // Dashboard Events
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchAdminTab(btn.dataset.tab)));
+    document.querySelectorAll('#templateBar [data-tpl]').forEach(btn => btn.addEventListener('click', () => applyTemplate(btn.dataset.tpl)));
+    document.getElementById('addParamBtn').addEventListener('click', () => addParamRow());
+    document.getElementById('clearEditorBtn').addEventListener('click', resetEditor);
+    document.getElementById('adminSearch').addEventListener('input', renderAdminList);
+    document.getElementById('adminStatusFilter').addEventListener('change', renderAdminList);
+
+    document.getElementById('reportForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editingId = document.getElementById('editingId').value;
+      const payload = {
+        patientName: document.getElementById('patientName').value.trim(),
+        patientPhone: document.getElementById('patientPhone').value.trim(),
+        patientAge: document.getElementById('patientAge').value.trim(),
+        patientGender: document.getElementById('patientGender').value,
+        referredBy: document.getElementById('referredBy').value.trim() || 'Self',
+        testCategory: document.getElementById('testCategory').value.trim(),
+        sampleDate: document.getElementById('sampleDate').value,
+        reportDate: document.getElementById('reportDate').value,
+        status: document.getElementById('reportStatus').value,
+        parameters: readParams(),
+        doctorRemarks: document.getElementById('doctorRemarks').value.trim()
+      };
+      try {
+        const data = editingId
+          ? await api(`/api/admin/reports/${editingId}`, { method: 'PUT', body: JSON.stringify(payload) })
+          : await api('/api/admin/reports', { method: 'POST', body: JSON.stringify(payload) });
+        await loadDashboard();
+        openShareModal(data.report);
+        resetEditor();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await api('/api/admin/settings', {
+          method: 'PUT',
+          body: JSON.stringify({
+            hospitalName: document.getElementById('setHospitalName').value.trim(),
+            tagline: document.getElementById('setTagline').value.trim(),
+            address: document.getElementById('setAddress').value.trim(),
+            phone: document.getElementById('setPhone').value.trim(),
+            email: document.getElementById('setEmail').value.trim(),
+            regNumber: document.getElementById('setRegNumber').value.trim(),
+            pathologistName: document.getElementById('setPathologistName').value.trim(),
+            pathologistTitle: document.getElementById('setPathologistTitle').value.trim(),
+            currentPassword: document.getElementById('setCurrentPassword').value,
+            newPassword: document.getElementById('setNewPassword').value
+          })
+        });
+        document.getElementById('setCurrentPassword').value = '';
+        document.getElementById('setNewPassword').value = '';
+        await loadDashboard();
+        showToast('Hospital settings saved!');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById('closeShareModalBtn').addEventListener('click', () => document.getElementById('shareModal').classList.remove('open'));
+    document.getElementById('modalCopyBtn').addEventListener('click', () => copyText(lastShareMsg));
+    document.getElementById('cancelDeleteBtn').addEventListener('click', () => { pendingDeleteId = null; document.getElementById('deleteModal').classList.remove('open'); });
+    document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+      if (!pendingDeleteId) return;
+      try {
+        await api(`/api/admin/reports/${pendingDeleteId}`, { method: 'DELETE' });
+        pendingDeleteId = null;
+        document.getElementById('deleteModal').classList.remove('open');
+        await loadDashboard();
+        showToast('Report deleted.');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    // Restore existing session on load
+    (async function init() {
+      if (!adminToken) { showAuthView('loginView'); return; }
+      try {
+        const me = await api('/api/admin/me');
+        currentAccount = me.account;
+        showAuthView('adminWorkspace');
+        resetEditor();
+        await loadDashboard();
+      } catch (_) {
+        adminToken = '';
+        try { localStorage.removeItem('quicklab_token'); } catch (_) {}
+        showAuthView('loginView');
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "QuickLab \u2014 Blood Test & Lab Reports",
+  "short_name": "QuickLab",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f8f9",
+  "theme_color": "#0b6e78",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
